@@ -72,11 +72,7 @@
                                             },
                                             {
                                                 "action":  "delete",
-                                                "path":  "{pluginsDir}/SYNC_Sanpai/THIRD_PARTY_NOTICES.md"
-                                            },
-                                            {
-                                                "action":  "delete",
-                                                "path":  "{pluginsDir}/SYNC_Sanpai/ThirdParty/LICENSE.AviUtl2-SDK.txt"
+                                                "path":  "{pluginsDir}/SYNC_Sanpai/COMPONENT_NOTICES.md"
                                             }
                                         ]
                       },

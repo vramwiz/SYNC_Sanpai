@@ -23,9 +23,7 @@ SYNC_Sanpai/
   SYNC_Sanpai.auf2
   README.md
   LICENSE
-  THIRD_PARTY_NOTICES.md
-  ThirdParty/
-    LICENSE.AviUtl2-SDK.txt
+  COMPONENT_NOTICES.md
 ~~~
 
 同梱READMEはリポジトリのREADMEから生成し、画像は公開タグを参照します。GitHubのリリースには、ZIPとカタログJSONの両方を添付します。

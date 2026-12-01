@@ -4,10 +4,7 @@
 
 本体のソースコードのライセンスは GNU General Public License v3.0（GPL-3.0-only）です。[ライセンス全文](LICENSE)
 
-## AviUtl ExEdit2 Plugin SDK
-
-- 著作権表記は Copyright (c) 2025 Kenkun。
-- MIT ライセンスの適用対象は Source/Lib/AviUtl2FilterTypes.pas の SDK 型、コールバックと編集 API の ABI 定義です。[MIT ライセンス全文](ThirdParty/LICENSE.AviUtl2-SDK.txt)
+AviUtl2との接続には、VRAMの魔術師が作成したDelphi用SDKを使用しています。
 
 ## 継承元
 

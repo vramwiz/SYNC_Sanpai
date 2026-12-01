@@ -46,4 +46,4 @@ AviUtl2 2.1.16以降で、神社の参拝を6つのシーンとして配置で�
 
 ## ライセンス
 
-GNU General Public License v3.0（GPL-3.0-only）で配布します。[ライセンス全文](LICENSE) · [第三者ライセンス](THIRD_PARTY_NOTICES.md)
+GNU General Public License v3.0（GPL-3.0-only）で配布します。[ライセンス全文](LICENSE) · [共通基盤の由来](COMPONENT_NOTICES.md)
