@@ -27,6 +27,7 @@ type
   TPixels = TArray<TPIXEL_RGBA>;
 
 const
+  OffsetName = 'オフセット';
   W = 1280;
   H = 720;
   SceneNames: array[0..5] of string =
@@ -251,9 +252,9 @@ begin
   Check(not Assigned(Table^.Func_Proc_Audio),'A video-only plugin registered an audio callback');
   Items := Pointer(Table^.Items);
   Check(Items^[0]=Item('シーン','select'),'First item is not scene selection');
-  Check(Items^[1]=Track('演出開始までの時間'),'Second item is not delay');
+  Check(Items^[1]=Track(OffsetName),'Second item is not delay');
   Check(Items^[2]=Track('演出の時間'),'Third item is not duration');
-  Check((Track('演出開始までの時間')^.Value=1) and
+  Check((Track(OffsetName)^.Value=1) and
     (Track('演出の時間')^.Value=1) and SameValue(Track('演出の時間')^.Step,0.01),'Incorrect timing defaults');
   Check(PFILTER_ITEM_SELECT(Items^[0])^.Value=0,'Wrong default scene');
   Options := Pointer(PFILTER_ITEM_SELECT(Items^[0])^.List);
@@ -303,7 +304,7 @@ begin
   for I := 0 to High(ColorNames) do
     Check(Items^[GroupIndex+1+I]=Item(ColorNames[I],'color'),'Color is outside the common group');
   Check((Track('賽銭投入X座標')^.Value=0) and (Track('賽銭投入Y座標')^.Value=0),
-    'The initial offering target is not centered');
+    'Wrong offering start offset defaults');
   Check((Track('硬貨枚数')^.E=30) and (Track('硬貨枚数')^.Value=1) and
     (Track('紙幣枚数')^.E=10) and (Track('紙幣枚数')^.Value=0) and
     (Track('鈴を鳴らす強さ')^.Value=50) and (Track('筒を振る強さ')^.Value=50),'Wrong parameter defaults');
@@ -343,10 +344,10 @@ begin
     Track('演出の時間')^.Value := 0.01;
     Frame(1.005);
     Check(Same(Final,Frame(1.02)),'Very short effect did not reach final state');
-    Track('演出開始までの時間')^.Value := 2.5;
+    Track(OffsetName)^.Value := 2.5;
     Track('演出の時間')^.Value := 1.6;
     Check(Same(Pre,Frame(2.49)) and Same(Final,Frame(4.11)),'Changed timing did not apply');
-    Track('演出開始までの時間')^.Value := 1;
+    Track(OffsetName)^.Value := 1;
     Track('演出の時間')^.Value := 1;
   end;
 
@@ -440,9 +441,9 @@ begin
   SelectValue('シーン',BellRear);
   Track('鈴を鳴らす強さ')^.Value := 100;
   for I := 0 to 11 do CheckRopeAtImageEdge(Frame(1+I/12));
-  Track('演出開始までの時間')^.Value := NaN;
+  Track(OffsetName)^.Value := NaN;
   Check(Same(Frame(0),Frame(NaN)),'Nonfinite settings were not handled');
-  Track('演出開始までの時間')^.Value := 1;
+  Track(OffsetName)^.Value := 1;
   Scene.Width := 8193;
   Check(Table^.Func_Proc_Video(@Video)=0,'Oversize scene was accepted');
   Track('鈴を鳴らす強さ')^.Value := 50;
@@ -463,33 +464,36 @@ begin
     end;
 end;
 
-procedure CheckPlacementAndPalette;
+function BoundsOfChanges(const Background,Image: TPixels): TRect;
 var
-  I: Integer;
-  Base,ResultFrame: TPixels;
-  InitialX,InitialY,ShiftedX,ShiftedY: Double;
+  X,Y,I: Integer;
+begin
+  Result.Left := W;
+  Result.Top := H;
+  Result.Right := 0;
+  Result.Bottom := 0;
+  for Y := 0 to H-1 do
+    for X := 0 to W-1 do
+    begin
+      I := Y*W+X;
+      if CompareMem(@Background[I],@Image[I],SizeOf(TPIXEL_RGBA)) then Continue;
+      Result.Left := Min(Result.Left,X);
+      Result.Right := Max(Result.Right,X+1);
+      Result.Top := Min(Result.Top,Y);
+      Result.Bottom := Max(Result.Bottom,Y+1);
+    end;
+end;
 
-  procedure OfferingCenter(const Current: TPixels; out CX,CY: Double);
-  var
-    N,X,Y: Integer;
-    SumX,SumY: Int64;
-  begin
-    N := 0;
-    SumX := 0;
-    SumY := 0;
-    for Y := 310 to 459 do
-      for X := 300 to 979 do
-        if not CompareMem(@Base[Y*W+X],@Current[Y*W+X],SizeOf(TPIXEL_RGBA)) then
-        begin
-          Inc(N);
-          SumX := SumX+X;
-          SumY := SumY+Y;
-        end;
-    Check(N>50,'Missing coin near the receiving grate');
-    CX := SumX/N;
-    CY := SumY/N;
-  end;
-
+procedure CheckPlacementAndPalette;
+const
+  LaunchTime: array[Boolean] of Double = (1.12,1.355);
+  ContactTime: array[Boolean] of Double = (1.43,1.68);
+  OffsetX = 130;
+var
+  I,OffsetY: Integer;
+  Paper: Boolean;
+  Base,ResultFrame,AtContact: TPixels;
+  InitialBounds,ShiftedBounds,ContactBounds: TRect;
   procedure VerifyColor(Index,SceneID,L,T,R,Bottom: Integer; Time: Double);
   var
     Setting: PFILTER_ITEM_COLOR;
@@ -516,30 +520,47 @@ var
 begin
   Scene.Width := W;
   Scene.Height := H;
-  Track('硬貨枚数')^.Value := 1;
-  Track('紙幣枚数')^.Value := 0;
   for I in [BoxFront,BoxRear] do
   begin
     SelectValue('シーン',I);
+    if I=BoxFront then OffsetY := -135 else OffsetY := 135;
+    Base := Frame(0);
+    for Paper := False to True do
+    begin
+      Track('硬貨枚数')^.Value := Ord(not Paper);
+      Track('紙幣枚数')^.Value := Ord(Paper);
+      InitialBounds := BoundsOfChanges(Base,Frame(LaunchTime[Paper]));
+      Check(not IsRectEmpty(InitialBounds),'Offering missing just after launch');
+      AtContact := Frame(ContactTime[Paper]);
+      ContactBounds := BoundsOfChanges(Base,AtContact);
+      Check((ContactBounds.Left<W div 2) and (ContactBounds.Right>W div 2),
+        'Single offering missed the center of the grate');
+
+      Track('賽銭投入X座標')^.Value := OffsetX;
+      Track('賽銭投入Y座標')^.Value := OffsetY;
+      ResultFrame := Frame(LaunchTime[Paper]);
+      ShiftedBounds := BoundsOfChanges(Base,ResultFrame);
+      Check(not IsRectEmpty(ShiftedBounds),'Shifted offering missing just after launch');
+      Check((Abs(ShiftedBounds.Left-InitialBounds.Left-OffsetX)<4) and
+        (Abs(ShiftedBounds.Top-InitialBounds.Top-OffsetY)<4),
+        'The launch position did not follow both coordinates');
+      Check(Same(AtContact,Frame(ContactTime[Paper])),'Launch offset moved the contact frame');
+      Check(Same(Base,Frame(2)),'Launch offset changed the completed frame');
+      if not Paper then SavePNG(ResultFrame,'offering-start-'+IntToStr(I));
+      Track('賽銭投入X座標')^.Value := 0;
+      Track('賽銭投入Y座標')^.Value := 0;
+    end;
+
+    Track('硬貨枚数')^.Value := 2;
+    Track('紙幣枚数')^.Value := 2;
+    AtContact := Frame(1.85);
+    Check(not Same(Base,AtContact),'Scattered offering missing after contact');
+    Track('賽銭投入X座標')^.Value := -OffsetX;
+    Track('賽銭投入Y座標')^.Value := -OffsetY;
+    Check(Same(AtContact,Frame(1.85)),'Launch offset moved a scattered contact frame');
     Track('賽銭投入X座標')^.Value := 0;
     Track('賽銭投入Y座標')^.Value := 0;
-    Base := Frame(0);
-    OfferingCenter(Frame(1.43),InitialX,InitialY);
-    Check(Abs(InitialX-W/2)<4,'Single coin missed the center at the default X');
-    Track('賽銭投入X座標')^.Value := 130;
-    Track('賽銭投入Y座標')^.Value := -18;
-    ResultFrame := Frame(1.43);
-    OfferingCenter(ResultFrame,ShiftedX,ShiftedY);
-    Check((Abs(ShiftedX-InitialX-130)<4) and (Abs(ShiftedY-InitialY+18)<4),
-      'The contact point did not follow both coordinates');
-    Check(Same(Base,Frame(2)),'Offering position changed the completed frame');
-    SavePNG(ResultFrame,'offering-aim-'+IntToStr(I));
-    Track('賽銭投入X座標')^.Value := -230;
-    Track('賽銭投入Y座標')^.Value := 22;
-    Check(not Same(Base,Frame(1.43)),'Offering at the far corner disappeared');
   end;
-  Track('賽銭投入X座標')^.Value := 0;
-  Track('賽銭投入Y座標')^.Value := 0;
 
   SelectValue('シーン',FortuneDraw);
   Base := Frame(0);
@@ -555,27 +576,7 @@ begin
   VerifyColor(5,FortuneDraw,555,310,694,452,0);
   VerifyColor(6,FortuneResult,589,245,688,465,2);
   VerifyColor(7,FortuneResult,570,450,598,540,2);
-  WriteLn('Centered offering, configurable X/Y, downward stick and all eight colors passed.');
-end;
-
-function BoundsOfChanges(const Background,Image: TPixels): TRect;
-var
-  X,Y,I: Integer;
-begin
-  Result.Left := W;
-  Result.Top := H;
-  Result.Right := 0;
-  Result.Bottom := 0;
-  for Y := 0 to H-1 do
-    for X := 0 to W-1 do
-    begin
-      I := Y*W+X;
-      if CompareMem(@Background[I],@Image[I],SizeOf(TPIXEL_RGBA)) then Continue;
-      Result.Left := Min(Result.Left,X);
-      Result.Right := Max(Result.Right,X+1);
-      Result.Top := Min(Result.Top,Y);
-      Result.Bottom := Max(Result.Bottom,Y+1);
-    end;
+  WriteLn('Offering launch offsets, fixed landing, downward stick and all eight colors passed.');
 end;
 
 procedure CheckFortuneEffects;
@@ -730,7 +731,7 @@ begin
         Benchmark;
         if ParamCount=3 then
         begin
-          Track('演出開始までの時間')^.Value := 0.24;
+          Track(OffsetName)^.Value := 0.24;
           Track('演出の時間')^.Value := 1.45;
           Track('硬貨枚数')^.Value := 12;
           Track('紙幣枚数')^.Value := 5;

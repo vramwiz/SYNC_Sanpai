@@ -123,3 +123,15 @@ cmd /c 'call "C:\Program Files (x86)\Embarcadero\Studio\37.0\bin\rsvars.bat" && 
 - Delphi 37.0 の Win64 Debug・Release は警告0・エラー0。本番AUF2で映像専用の登録と6シーンの描画を検査した。ビルド・検査ログは Win64\BuildLogs の SilentReleaseDebug と SilentReleaseRelease、結果は Win64\Verification\SilentRelease に保存した。
 - 公開済み v1.0.0 と比較し、両構成で PNG 32枚とプレビュー5本分の描画直後のRGBA 215フレームが一致した。AviUtl2 の実画面は未確認。
 - 検証済みReleaseを標準パスに配置した。Setup の配布ZIPとカタログを更新した。ZIP内のAUF2の SHA-256 は 9AFCE13AAEB0C90AFC1FCF3CBEDDBC3B5B146AE3F16215E0C3A908552CA3ED19、カタログの XXH3-128 は f17be42a95905d6cab97e089f11c3af2。
+
+## 賽銭を投げ始める位置の調整
+
+- 「賽銭投入X座標」「賽銭投入Y座標」を、既定の投げ始め位置からのオフセットに変更した。正面・背面の硬貨と紙幣に適用する。格子中央を着地の基準とし、複数枚は中央の周囲へ散らす。項目名と初期値を引き継ぎ、Yの範囲を−360～360に広げた。
+- Delphi 37.0 の Win64 Debug・Release はともに警告0・エラー0。両構成で投げ始めのX・Y移動と着地描画の一致を検証した。PNG 32枚は両構成で一致し、前版と比較できるPNG 30枚と、投入座標0でのプレビュー5種のRGBA 215フレームも前版と一致した。
+- 検証済みReleaseを標準パスに配置した。前版は SYNC_Sanpai.pre-offering-start-9afce13a.bak に退避した。ログは Win64\BuildLogs の OfferingStartDebug と OfferingStartRelease、検査結果は Win64\Verification\OfferingStart。
+
+## v1.0.1 配布
+
+- 開始待ち時間の表示を「オフセット」に短縮した。単位は秒。v1.0.0で「演出開始までの時間」を変更したプロジェクト向けに、設定値の移し方をREADMEに記載した。
+- Win64 Debug・Release はともに警告0・エラー0。本番AUF2で登録と描画を検査し、PNG 32枚が両構成および直前のビルドで一致した。ログは Win64\BuildLogs の V101Debug と V101Release、検査結果は Win64\Verification\v1.0.1。
+- 検査済みReleaseを標準パスに配置した。配布ZIPのAUF2の SHA-256 は 803404E847D9F564F712628329FE4FBA6379CDB9C387DC994B915B29567D413F、カタログと展開後のAUF2の XXH3-128 は ba224ebe78436b52cb3b367c85d31dad で一致した。

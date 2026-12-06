@@ -248,14 +248,14 @@ procedure RegisterParameters;
 
 begin
   AddSelect(SceneItem,SceneName,Ord(ssOfferingBox),@SceneOptions[0]);
-  AddTrack(DelayItem,'演出開始までの時間',1,0,3600,0.01);
+  AddTrack(DelayItem,'オフセット',1,0,3600,0.01);
   AddTrack(DurationItem,'演出の時間',1,0,3600,0.01);
 
   AddGroup(BoxGroup,'賽銭箱関連',1);
   AddTrack(CoinsItem,'硬貨枚数',1,0,30,1);
   AddTrack(BillsItem,'紙幣枚数',0,0,10,1);
   AddTrack(OfferingXItem,'賽銭投入X座標',0,-230,230,1);
-  AddTrack(OfferingYItem,'賽銭投入Y座標',0,-22,22,1);
+  AddTrack(OfferingYItem,'賽銭投入Y座標',0,-360,360,1);
   AddCheck(ShowBellItem,'鈴の表示',0);
   AddTrack(BellXItem,'鈴のX座標',0,-2000,2000,1);
   AddTrack(BellYItem,'鈴のY座標',0,-2000,2000,1);
@@ -306,7 +306,7 @@ begin
   if not PluginTableInitialized then
   begin
     SetupPluginTable(FILTER_FLAG_VIDEO or FILTER_FLAG_INPUT or FILTER_FLAG_USERDATA,
-      '参拝演出','SYNC','参拝演出 / SYNC_Sanpai v1.0.0',SanpaiProcVideo,nil);
+      '参拝演出','SYNC','参拝演出 / SYNC_Sanpai v1.0.1',SanpaiProcVideo,nil);
     RegisterParameters;
     GetPluginTable^.Func_Create := SanpaiCreate;
     GetPluginTable^.Func_Destroy := SanpaiDestroy;

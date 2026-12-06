@@ -1,6 +1,6 @@
 # SYNC_Sanpai の配布ZIP
 
-配布対象の Win64 Release 本体を用意し、使用するタグとカタログの末尾バージョンを合わせます。初回の公開バージョンは v1.0.0 です。公開日をカタログの release_date に設定します。
+検査済みの Win64 Release 本体を用意します。新しいタグ（例 v1.0.1）と公開日を SYNC_Sanpai.catalog.json の version の末尾に追加します。AUF2 の XXH3_128 は ZIP 作成時に設定されます。
 
 ハッシュには [xxHash 公式 Windows 64ビット版 v0.8.4](https://github.com/Cyan4973/xxHash/releases/download/v0.8.4/xxhsum_win64_v0_8_4.zip) の xxhsum.exe を使用します。Win64\Dependencies\xxHash-0.8.4 に置くか、PATH に登録します。
 

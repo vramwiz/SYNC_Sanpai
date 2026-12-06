@@ -9,10 +9,10 @@ interface
 uses
   Sanpai_Drawing;
 
-// Pose は賽銭箱と同じ基準。LandingX/Y は格子中央からの画面上の相対位置。
+// Pose は賽銭箱と同じ基準。StartOffsetX/Y は既定の投げ始め位置からの画面上の相対値。
 // Progress は演出位置。箱の中へ入った硬貨・紙幣はクリップする。
 procedure DrawOfferings(C: TSanpaiCanvas; const Pose: TPose;
-  Progress: Double; Coins,Bills: Integer; Rear: Boolean; LandingX,LandingY: Single);
+  Progress: Double; Coins,Bills: Integer; Rear: Boolean; StartOffsetX,StartOffsetY: Single);
 
 implementation
 
@@ -60,7 +60,9 @@ begin
 end;
 
 procedure DrawPiece(C: TSanpaiCanvas; const Cue: TOfferingCue;
-  Progress,AimX,AimY: Double; Rear,Paper,Scattered: Boolean);
+  Progress,AimX,OffsetX,OffsetY: Double; Rear,Paper,Scattered: Boolean);
+const
+  GrateY = 39;
 var
   U,X,Y,StartY,Direction,Spin,Scale,ContactX: Double;
   M: TD2DMatrix3x2F;
@@ -81,8 +83,9 @@ begin
   if Progress<Cue.Contact then
   begin
     U := (Progress-Cue.Start)/(Cue.Contact-Cue.Start);
-    X := ContactX+Direction*(Cue.Side*186+74)*(1-U);
-    Y := StartY+(AimY-StartY)*U-(125+115*Ord(not Rear))*4*U*(1-U);
+    StartY := StartY+OffsetY;
+    X := ContactX+(Direction*(Cue.Side*186+74)+OffsetX)*(1-U);
+    Y := StartY+(GrateY-StartY)*U-(125+115*Ord(not Rear))*4*U*(1-U);
     Spin := Cue.Turn*5.9+U*(6.7+3.1*Ord(Paper));
     if Paper then
     begin
@@ -95,13 +98,13 @@ begin
   begin
     U := (Progress-Cue.Contact)/(Cue.Drop-Cue.Contact);
     X := ContactX+(AimX-ContactX)*Ease(U);
-    Y := AimY+19*Sqr(U)-19*Sin(Pi*U)*(1-U);
+    Y := GrateY+19*Sqr(U)-19*Sin(Pi*U)*(1-U);
     Spin := Cue.Turn*5.9+6.7+3.1*Ord(Paper)+U*2.4;
     Scale := 1-(0.42+0.24*Ord(Paper))*Ease(U);
   end;
 
   // 格子より下へ入った部分を描かない。飛翔中は手前側も通過できる。
-  if Progress>=Cue.Contact then C.Clip(-265,-300,265,AimY+11);
+  if Progress>=Cue.Contact then C.Clip(-265,-300,265,GrateY+11);
   try
     M := C.Push(TPose.At(X,Y,Scale,Direction*(Cue.Side*22+Sin(Spin)*26)));
     try
@@ -115,30 +118,30 @@ begin
 end;
 
 procedure DrawOfferings(C: TSanpaiCanvas; const Pose: TPose;
-  Progress: Double; Coins,Bills: Integer; Rear: Boolean; LandingX,LandingY: Single);
+  Progress: Double; Coins,Bills: Integer; Rear: Boolean; StartOffsetX,StartOffsetY: Single);
 var
   I: Integer;
   M: TD2DMatrix3x2F;
-  AimX,AimY,Spread: Double;
+  OffsetX,OffsetY,Spread: Double;
   Scattered: Boolean;
   Cue: TOfferingCue;
 begin
   if (Progress<=0) or (Progress>=1) then Exit;
-  AimX := LandingX/Pose.Scale;
-  AimY := 39+LandingY/Pose.Scale;
+  OffsetX := StartOffsetX/Pose.Scale;
+  OffsetY := StartOffsetY/Pose.Scale;
   Scattered := Coins+Bills>1;
-  Spread := Min(36,224-Abs(AimX))*Ord(Scattered)/166.2;
+  Spread := 36*Ord(Scattered)/166.2;
   M := C.Push(Pose);
   try
     for I := 0 to Bills-1 do
     begin
       Cue := OfferingCue(I,Bills,True);
-      DrawPiece(C,Cue,Progress,AimX+Cue.Slot*Spread,AimY,Rear,True,Scattered);
+      DrawPiece(C,Cue,Progress,Cue.Slot*Spread,OffsetX,OffsetY,Rear,True,Scattered);
     end;
     for I := 0 to Coins-1 do
     begin
       Cue := OfferingCue(I,Coins,False);
-      DrawPiece(C,Cue,Progress,AimX+Cue.Slot*Spread,AimY,Rear,False,Scattered);
+      DrawPiece(C,Cue,Progress,Cue.Slot*Spread,OffsetX,OffsetY,Rear,False,Scattered);
     end;
   finally
     C.Restore(M);
